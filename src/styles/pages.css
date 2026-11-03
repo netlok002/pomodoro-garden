@@ -211,16 +211,6 @@
   margin-top: 1.2rem;
 }
 
-.radio-playlists {
-  max-width: 100%;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid var(--ink-soft);
-  border-radius: 2px;
-  background: rgba(255, 250, 232, 0.6);
-  font: inherit;
-  color: var(--ink);
-}
-
 .radio-note {
   margin-top: 1.2rem;
 }
@@ -269,10 +259,72 @@
   color: var(--ink);
 }
 
-/* "Play on" sits on its own line under the playlist picker. */
-.radio-device {
-  flex-basis: 100%;
+/* Station buttons: the chosen one is filled in. */
+.radio-stations {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+}
+
+.paper-button[aria-pressed='true'] {
+  background: rgba(217, 165, 168, 0.35);
+  border-color: var(--rose-deep);
+}
+
+.radio-repeat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
   font-size: 0.9rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+/* The track list: "Shuffle" then each track, like lines on a page. */
+.radio-tracks {
+  max-width: 24rem;
+  margin: 0.9rem auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.radio-track {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-bottom: 1px dotted var(--ink-soft);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.radio-track:hover {
+  background: rgba(217, 165, 168, 0.15);
+}
+
+/* The track the station starts from (or "Shuffle"). */
+.radio-track[aria-pressed='true'] {
+  background: rgba(217, 165, 168, 0.25);
+}
+
+.radio-track[aria-current='true'] .radio-track-title {
+  color: var(--rose-deep);
+}
+
+.radio-track-title {
+  display: block;
+}
+
+.radio-track-by {
+  display: block;
+  font-size: 0.75rem;
   font-style: italic;
   color: var(--ink-soft);
 }

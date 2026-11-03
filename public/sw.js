@@ -2,8 +2,10 @@
 // - Pages: fetched fresh when online (so updates arrive), the saved copy when offline.
 // - Other files from this site (scripts, styles, icons): saved the first time, then served
 //   from the save. Their names change with every release, so a saved copy is never stale.
-// - Requests to other sites (weather, Spotify) are left completely alone.
-const CACHE = 'pomodoro-garden-v1'
+// - Radio music is left to the network: songs are large, and saving each one would
+//   quietly fill up the phone's storage.
+// - Requests to other sites (weather) are left completely alone.
+const CACHE = 'pomodoro-garden-v2'
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -27,7 +29,9 @@ const saveCopy = (request, response) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (url.pathname.includes('/music/')) return
 
   if (request.mode === 'navigate') {
     event.respondWith(

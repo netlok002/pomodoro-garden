@@ -1,128 +1,102 @@
 import { openModal } from './modal.ts'
-import type { Spotify } from '../spotify/spotify.ts'
+import type { MusicPlayer } from '../music/musicPlayer.ts'
 
-// The radio's page: connect Spotify, choose the focus playlist, see what the music is doing.
-export function openRadio(spotify: Spotify) {
+// The radio's page: pick a station, then shuffle it or tap a track to start from.
+export function openRadio(player: MusicPlayer) {
   openModal((body) => {
     body.innerHTML = `
       <div class="paper-page radio">
         <h2 class="page-title">Radio</h2>
-        <p class="radio-now" hidden>
+        <p class="radio-now">
           <span class="radio-bubble-heading">Now playing</span>
           <span class="radio-now-text"></span>
         </p>
-        <p class="page-note">Your playlist plays while a plant grows, and turns down between sessions.</p>
-        <p class="page-note">A newly chosen playlist starts the next time you plant a seed. If your
-          playlists don't show up, close the radio and open it again.</p>
+        <p class="page-note">Your station plays while a flower grows, and turns down between sessions.</p>
+        <div class="radio-stations" role="group" aria-label="Station"></div>
         <div class="radio-controls"></div>
         <p class="status-line radio-status" role="status"></p>
-        <p class="page-note radio-note">Needs Spotify Premium. While the garden is in testing,
-          your Spotify account must be added to the app first.</p>
+        <ol class="radio-tracks" aria-label="Tracks"></ol>
+        <p class="page-note radio-note"></p>
       </div>
     `
-    const controls = body.querySelector<HTMLElement>('.radio-controls')!
-    const status = body.querySelector<HTMLElement>('.radio-status')!
-    const showStatus = () => (status.textContent = spotify.status())
+    const element = (selector: string) => body.querySelector<HTMLElement>(selector)!
+    const stations = element('.radio-stations')
+    const controls = element('.radio-controls')
+    const tracks = element('.radio-tracks')
 
-    // The song playing right now, so phones (which can't hover the radio) still see it.
-    const nowPlaying = body.querySelector<HTMLElement>('.radio-now')!
-    const showNowPlaying = async () => {
-      if (!spotify.isConnected()) {
-        nowPlaying.hidden = true
-        return
-      }
-      body.querySelector<HTMLElement>('.radio-now-text')!.textContent = await spotify.nowPlaying()
-      nowPlaying.hidden = false
-    }
-
-    const button = (label: string, onClick: () => void) => {
+    const button = (label: string, onClick: () => void, pressed?: boolean) => {
       const element = document.createElement('button')
       element.type = 'button'
       element.className = 'paper-button'
       element.textContent = label
+      if (pressed !== undefined) element.setAttribute('aria-pressed', String(pressed))
       element.addEventListener('click', onClick)
       return element
     }
 
-    const render = async () => {
+    const render = () => {
+      const settings = player.settings()
+      const station = player.stations.find((candidate) => candidate.id === settings.stationId) ?? null
+      const current = player.current()
+
+      element('.radio-now-text').textContent = player.nowPlayingText()
+      element('.radio-status').textContent = player.status()
+
+      stations.replaceChildren(
+        ...player.stations.map((option) => button(option.name, () => player.chooseStation(option.id), option.id === station?.id)),
+        button('Off', () => player.chooseStation(null), station === null),
+      )
+
       controls.replaceChildren()
-      showStatus()
-      void showNowPlaying()
-      if (!spotify.isSetUp()) return
-      if (!spotify.isConnected()) {
-        controls.append(button('Connect Spotify', () => void spotify.connect()))
-        return
+      tracks.replaceChildren()
+      element('.radio-note').textContent = station?.credit ?? ''
+      if (!station) return
+
+      const repeat = document.createElement('label')
+      repeat.className = 'radio-repeat'
+      const repeatBox = document.createElement('input')
+      repeatBox.type = 'checkbox'
+      repeatBox.checked = settings.repeatOne
+      repeatBox.addEventListener('change', () => player.setRepeatOne(repeatBox.checked))
+      repeat.append(repeatBox, ' Repeat this track')
+      controls.append(button(player.isPlaying() ? 'Pause' : 'Play', player.togglePlay), button('Skip', player.skip), repeat)
+
+      // "Shuffle" first, then every track; the one playing is marked with a note.
+      const row = (label: string, by: string, chosen: boolean, playing: boolean, onClick: () => void) => {
+        const item = document.createElement('li')
+        const choose = document.createElement('button')
+        choose.type = 'button'
+        choose.className = 'radio-track'
+        choose.setAttribute('aria-pressed', String(chosen))
+        if (playing) choose.setAttribute('aria-current', 'true')
+        const title = document.createElement('span')
+        title.className = 'radio-track-title'
+        title.textContent = playing ? `♪ ${label}` : label
+        const artist = document.createElement('span')
+        artist.className = 'radio-track-by'
+        artist.textContent = by
+        choose.append(title, artist)
+        choose.addEventListener('click', onClick)
+        item.append(choose)
+        return item
       }
-
-      // Playlist names come from Spotify and could contain anything, so they are only
-      // ever set as text, never as HTML.
-      const select = document.createElement('select')
-      select.className = 'radio-playlists'
-      select.setAttribute('aria-label', 'Focus playlist')
-      const loading = document.createElement('option')
-      loading.textContent = 'Loading your playlists…'
-      select.append(loading)
-      controls.append(select, button('Disconnect', () => {
-        spotify.disconnect()
-        void render()
-      }))
-
-      const playlists = await spotify.listPlaylists()
-      select.replaceChildren()
-      const prompt = document.createElement('option')
-      prompt.value = ''
-      prompt.textContent = playlists.length ? 'Choose a playlist' : 'No playlists found'
-      select.append(prompt)
-      for (const playlist of playlists) {
-        const option = document.createElement('option')
-        option.value = playlist.uri
-        option.textContent = playlist.name
-        option.selected = playlist.uri === spotify.playlist()?.uri
-        select.append(option)
-      }
-      select.addEventListener('change', () => {
-        const chosen = playlists.find((playlist) => playlist.uri === select.value)
-        if (chosen) spotify.choosePlaylist({ uri: chosen.uri, name: chosen.name })
-        showStatus()
-      })
-
-      await renderDevicePicker()
-      showStatus()
+      tracks.append(
+        row('Shuffle the station', `${station.tracks.length} tracks`, settings.startTrack === null, false, () => player.chooseTrack(null)),
+        ...station.tracks.map((track) =>
+          row(
+            track.title,
+            track.by,
+            settings.startTrack === track.file,
+            current?.station.id === station.id && current.track.file === track.file,
+            () => player.chooseTrack(track.file),
+          ),
+        ),
+      )
     }
 
-    // "Play on": automatic (this phone or this computer), or a specific device. Device
-    // names come from Spotify, so like playlists they're only ever set as text.
-    const renderDevicePicker = async () => {
-      const label = document.createElement('label')
-      label.className = 'radio-device'
-      label.textContent = 'Play on '
-      const picker = document.createElement('select')
-      picker.className = 'radio-playlists'
-      label.append(picker)
-      controls.append(label)
-
-      const option = (value: string, text: string) => {
-        const element = document.createElement('option')
-        element.value = value
-        element.textContent = text
-        return element
-      }
-      const devices = await spotify.listDevices()
-      const picked = spotify.device()
-      picker.append(option('', 'Automatic (this device)'))
-      for (const device of devices) picker.append(option(device.id, `${device.name} (${device.type.toLowerCase()})`))
-      if (picked && !devices.some((device) => device.id === picked.id)) {
-        picker.append(option(picked.id, `${picked.name} (not available right now)`))
-      }
-      picker.value = picked?.id ?? ''
-
-      picker.addEventListener('change', () => {
-        const device = devices.find((candidate) => candidate.id === picker.value)
-        spotify.chooseDevice(device ? { id: device.id, name: device.name } : picker.value ? picked : null)
-        showStatus()
-      })
-    }
-
-    void render()
+    // The page keeps itself up to date while it's open (a track ending, a pause from the lock screen).
+    const stopListening = player.onChange(render)
+    render()
+    return () => void stopListening()
   }, { panelClass: 'modal-page', closeButton: true })
 }

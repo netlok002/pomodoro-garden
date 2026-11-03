@@ -2,7 +2,7 @@ import './styles/index.css'
 import { initSession } from './session.ts'
 import { initDevSpeed } from './util/devSpeed.ts'
 import { initClickSounds } from './audio/clickSounds.ts'
-import { createSpotify } from './spotify/spotify.ts'
+import { createMusicPlayer } from './music/musicPlayer.ts'
 import { openRadio } from './views/radioView.ts'
 import { SKETCH_FILTERS, bookArt, flowerboxArt, noteArt, radioArt } from './art/art.ts'
 
@@ -39,8 +39,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
 const element = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
 
-// A touch screen without hover is a phone (or tablet): automatic playback prefers its own Spotify.
-const spotify = createSpotify({ onPhone: () => matchMedia('(hover: none) and (pointer: coarse)').matches })
+const music = createMusicPlayer(import.meta.env.BASE_URL)
 
 initSession(
   {
@@ -53,33 +52,30 @@ initSession(
     bookButton: element('book-button'),
   },
   {
-    onFocusStart: () => void spotify.focusStart().then(checkPlayingSoon),
-    onFocusEnd: () => void spotify.focusEnd().then(checkPlayingSoon),
+    onFocusStart: music.focusStart,
+    onFocusEnd: music.focusEnd,
   },
 )
 
 // The radio works by tap, so it behaves the same on phones and computers:
 // the first tap shows what's playing; a second tap (or "Radio settings") opens the radio.
-// Song names come from Spotify, so they're only ever set as text.
 const radio = element('radio-button')
 const bubble = element('radio-bubble')
 const bubbleText = bubble.querySelector<HTMLElement>('.radio-bubble-text')!
 
-const showNowPlaying = async () => {
-  bubbleText.textContent = 'Tuning in…'
+const showNowPlaying = () => {
+  bubbleText.textContent = music.nowPlayingText()
   bubble.hidden = false
-  const text = await spotify.nowPlaying()
-  if (!bubble.hidden) bubbleText.textContent = text
 }
 const hideNowPlaying = () => {
   bubble.hidden = true
 }
 const openRadioSettings = () => {
   hideNowPlaying()
-  openRadio(spotify)
+  openRadio(music)
 }
 
-radio.addEventListener('click', () => (bubble.hidden ? void showNowPlaying() : openRadioSettings()))
+radio.addEventListener('click', () => (bubble.hidden ? showNowPlaying() : openRadioSettings()))
 bubble.querySelector('.radio-bubble-settings')!.addEventListener('click', openRadioSettings)
 // Tapping anywhere else, or Escape, closes the bubble.
 document.addEventListener('click', (event) => {
@@ -90,27 +86,12 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') hideNowPlaying()
 })
 
-// Coming back from Spotify's login page: finish connecting, then show the radio to pick a playlist.
-void spotify.finishLogin().then((returnedFromSpotify) => {
-  if (returnedFromSpotify) openRadio(spotify)
-})
-
-// Music notes float above the radio while Spotify is playing. Spotify can't tell us when
-// playback changes, so we ask: every 15 seconds while the tab is visible, when the
-// player comes back to the tab, and shortly after each session starts or ends.
+// Music notes float above the radio while music plays, and the bubble follows the song.
 const notes = element('music-notes')
-spotify.onPlayingChange((playing) => (notes.hidden = !playing))
-
-const PLAYING_CHECK_MS = 15_000
-const checkPlaying = () => {
-  if (document.visibilityState === 'visible') void spotify.checkPlaying()
-}
-function checkPlayingSoon() {
-  setTimeout(checkPlaying, 2_000)
-}
-setInterval(checkPlaying, PLAYING_CHECK_MS)
-document.addEventListener('visibilitychange', checkPlaying)
-checkPlaying()
+music.onChange(() => {
+  notes.hidden = !music.isPlaying()
+  if (!bubble.hidden) bubbleText.textContent = music.nowPlayingText()
+})
 
 // Offline support for the installed app (published site only; it would get in the way
 // of the dev server's live reloading).
