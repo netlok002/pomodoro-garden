@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bookArt, flowerboxArt, noteArt, radioArt, sparkleArt, speciesArt, stageArt, weatherArt } from './art.ts'
+import { bookArt, flowerboxArt, noteArt, radioArt, seedArt, sparkleArt, speciesArt, stageArt, weatherArt } from './art.ts'
 import { WEATHERS } from '../weather/weather.ts'
 import { SPECIES } from '../game/species.ts'
 
@@ -8,6 +8,14 @@ describe('speciesArt', () => {
     for (const species of SPECIES) {
       expect(speciesArt(species.id)).toContain('<svg')
     }
+  })
+})
+
+describe('seedArt', () => {
+  it('has a different seed drawing for every species', () => {
+    const drawings = SPECIES.map((species) => seedArt(species.id))
+    for (const drawing of drawings) expect(drawing).toContain('<svg')
+    expect(new Set(drawings).size).toBe(SPECIES.length)
   })
 })
 

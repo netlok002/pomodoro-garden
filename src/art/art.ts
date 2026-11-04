@@ -81,6 +81,27 @@ const BLOOMS: Record<string, string> = {
   'solar-thistle': `M24 44 L24 25 M24 36 L18 31 L21 34 L16 33 M24 33 L30 28 L27 31 L32 30 M24 19 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M18 19 L30 19 M24 13 L24 25 ${rays(24, 19, -170, -10, 7, 8, 14)}`,
 }
 
+// Each species has its own seed, big enough to tell apart by eye, hinting at the flower it
+// becomes. They rest on the ground line like the plain seed stage.
+const SEEDS: Record<string, string> = {
+  // A round cap-like seed with glowing freckles and dashes.
+  glowcap: `M18 37 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M22 35 a1 1 0 1 0 0.1 0 M26.5 36 a1.1 1.1 0 1 0 0.1 0 M24 39.5 a0.9 0.9 0 1 0 0.1 0 M15 31 L13 29 M33 31 L35 29 M24 28 L24 25`,
+  // An oval seed crossed by a twitchy zigzag.
+  zipbloom: `M16 38 C16 32 32 32 32 38 C32 44 16 44 16 38 Z M17.5 38 L20 35.5 L22.5 40 L25 35.5 L27.5 40 L30.5 37`,
+  // A lumpy, fuzzy seed with little hairs.
+  murkmoss: `M17 38 C16 33 20 31 23 32 C26 30 31 32 31 36 C33 39 30 43 26 42 C23 44 18 43 17 38 Z M16 34 L14 32.5 M21 31 L20 29 M27 30.8 L28 28.8 M32 34 L34 32.5 M33 40 L35 41`,
+  // A cut gem with facet lines.
+  prismpetal: `M24 29 L31 36 L24 44 L17 36 Z M17 36 L31 36 M24 29 L21 36 L24 44 M24 29 L27 36 L24 44`,
+  // A teardrop with a shine, and a drop beside it.
+  driptongue: `M24 29 C27 34 30 37 30 40 C30 43.5 18 43.5 18 40 C18 37 21 34 24 29 Z M21 39 C21 37 22 36 23 35 M33 35 C32 36.5 32 38 33 38 C34 38 34 36.5 33 35`,
+  // A curled shell with a tendril.
+  veilvine: `M24 37 C24 36 26 36 26 37.5 C26 39.5 22 39.5 22 37 C22 33.5 28.5 33.5 28.5 37.5 C28.5 42 19.5 42 19.5 37 C19.5 32 24 30.5 27 31.5 C30 30 31 28 30 26`,
+  // An almond with a pupil and lashes, like a closed eye.
+  gloomorchid: `M15 38 C19 32 29 32 33 38 C29 44 19 44 15 38 Z M21.8 38 a2.2 2.2 0 1 0 4.4 0 a2.2 2.2 0 1 0 -4.4 0 M19 33 L18 31 M24 32 L24 29.5 M29 33 L30 31`,
+  // A spiky burr with a bright centre.
+  'solar-thistle': `${burst(24, 36, 4, 8, 9)} M22 36 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0`,
+}
+
 // Plants stand on their own patch of ground, except in the flowerbox, which has its own soil.
 export interface PlantArtOptions {
   ground?: boolean
@@ -90,6 +111,12 @@ const withGround = (paths: string, { ground = true }: PlantArtOptions) => (groun
 
 export function stageArt(stage: GrowingStage, options: PlantArtOptions = {}): string {
   return sketch(withGround(STAGES[stage], options))
+}
+
+export function seedArt(speciesId: string, options: PlantArtOptions = {}): string {
+  const paths = SEEDS[speciesId]
+  if (!paths) throw new Error(`No seed art for species: ${speciesId}`)
+  return sketch(withGround(paths, options))
 }
 
 export function speciesArt(speciesId: string, options: PlantArtOptions = {}): string {

@@ -3,7 +3,7 @@ import { parseState } from './storage.ts'
 
 const NOW = 1_000_000
 const EMPTY_SLOTS = (count: number) => Array(count).fill(null)
-const FRESH = { garden: EMPTY_SLOTS(5), book: {}, weatherOverride: null, pendingBloom: null, place: null, forecastCache: null, growing: null, lastSeen: NOW }
+const FRESH = { garden: EMPTY_SLOTS(5), book: {}, weatherOverride: null, pendingBloom: null, place: null, forecastCache: null, growing: null, rest: null, lastSeen: NOW }
 
 describe('parseState', () => {
   it('starts with an empty garden and book when nothing is saved', () => {
@@ -15,7 +15,7 @@ describe('parseState', () => {
       garden: [
         { kind: 'flower', speciesId: 'glowcap', perfect: true },
         null,
-        { kind: 'sprout', speciesId: 'veilvine', elapsedSeconds: 600, weatherSeconds: { rainy: 600 } },
+        { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 40, elapsedSeconds: 600, weatherSeconds: { rainy: 600 } },
         ...EMPTY_SLOTS(2),
       ],
       book: { murkmoss: { normal: { count: 2, firstFound: '2026-10-29' } } },
@@ -23,7 +23,8 @@ describe('parseState', () => {
       pendingBloom: { speciesId: 'glowcap', perfect: true, slotIndex: 1 },
       place: { zip: '97201', name: 'Portland', state: 'OR', latitude: 45.5, longitude: -122.7 },
       forecastCache: { date: '2026-10-29', zip: '97201', forecast: { yesterday: 'rainy', today: 'clear', tomorrow: 'overcast' } },
-      growing: { speciesId: 'glowcap', elapsedSeconds: 312.5, weatherSeconds: { rainy: 312.5 }, slotIndex: null, lastTickAt: 400 },
+      growing: { speciesId: 'glowcap', durationMinutes: 55, elapsedSeconds: 312.5, weatherSeconds: { rainy: 312.5 }, slotIndex: null, lastTickAt: 400 },
+      rest: { elapsedSeconds: 42, lastTickAt: 450 },
       lastSeen: 500,
     }
     expect(parseState(JSON.stringify(saved), NOW)).toEqual(saved)
@@ -40,7 +41,7 @@ describe('parseState', () => {
     expect(parseState(JSON.stringify(saved), NOW)).toEqual({
       garden: [
         { kind: 'flower', speciesId: 'glowcap', perfect: false },
-        { kind: 'sprout', speciesId: 'veilvine', elapsedSeconds: 600, weatherSeconds: {} },
+        { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 45, elapsedSeconds: 600, weatherSeconds: {} },
         ...EMPTY_SLOTS(3),
       ],
       book: {},
@@ -49,6 +50,7 @@ describe('parseState', () => {
       place: null,
       forecastCache: null,
       growing: null,
+      rest: null,
       lastSeen: 500,
     })
   })
@@ -66,7 +68,7 @@ describe('parseState with more plants than slots', () => {
   const NOON = new Date(2026, 9, 30, 12).getTime()
   const glowcap = { kind: 'flower', speciesId: 'glowcap', perfect: false }
   const perfectMoss = { kind: 'flower', speciesId: 'murkmoss', perfect: true }
-  const sprout = { kind: 'sprout', speciesId: 'veilvine', elapsedSeconds: 60, weatherSeconds: {} }
+  const sprout = { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 25, elapsedSeconds: 60, weatherSeconds: {} }
 
   it('keeps the first five plants, packing out gaps', () => {
     const saved = { garden: [glowcap, null, glowcap, glowcap, glowcap, glowcap, perfectMoss], lastSeen: 1 }
@@ -98,7 +100,7 @@ describe('parseState cleans untrusted data', () => {
   })
 
   it('keeps only known weathers and sensible numbers in a sprout tally', () => {
-    const sprout = { kind: 'sprout', speciesId: 'veilvine', elapsedSeconds: 300, weatherSeconds: { rainy: 120, storm: 9, clear: -5 } }
+    const sprout = { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 25, elapsedSeconds: 300, weatherSeconds: { rainy: 120, storm: 9, clear: -5 } }
     expect(load({ garden: [sprout] }).garden[0]).toEqual({ ...sprout, weatherSeconds: { rainy: 120 } })
   })
 
@@ -135,7 +137,7 @@ describe('parseState cleans untrusted data', () => {
 
 describe('parseState cleans a saved growing run', () => {
   const load = (growing: unknown) => parseState(JSON.stringify({ garden: [], lastSeen: 1, growing }), NOW).growing
-  const run = { speciesId: 'glowcap', elapsedSeconds: 60, weatherSeconds: { clear: 60, lava: 9 }, slotIndex: 2, lastTickAt: 500 }
+  const run = { speciesId: 'glowcap', durationMinutes: 25, elapsedSeconds: 60, weatherSeconds: { clear: 60, lava: 9 }, slotIndex: 2, lastTickAt: 500 }
 
   it('keeps a valid run, dropping unknown weathers', () => {
     expect(load(run)).toEqual({ ...run, weatherSeconds: { clear: 60 } })
@@ -145,5 +147,22 @@ describe('parseState cleans a saved growing run', () => {
     expect(load({ ...run, speciesId: 'nope' })).toBeNull()
     expect(load({ ...run, slotIndex: 7 })).toBeNull()
     expect(load({ ...run, lastTickAt: 'soon' })).toBeNull()
+  })
+
+  it('gives a run from before timers were chosen its seed’s old length, and refuses silly lengths', () => {
+    const { durationMinutes: _, ...oldRun } = run
+    expect(load(oldRun)?.durationMinutes).toBe(15)
+    expect(load({ ...oldRun, speciesId: 'gloomorchid' })?.durationMinutes).toBe(60)
+    expect(load({ ...run, durationMinutes: 99999 })?.durationMinutes).toBe(15)
+  })
+})
+
+describe('parseState cleans a saved break', () => {
+  const load = (rest: unknown) => parseState(JSON.stringify({ garden: [], lastSeen: 1, rest }), NOW).rest
+
+  it('keeps a valid break and drops a broken one', () => {
+    expect(load({ elapsedSeconds: 30, lastTickAt: 500 })).toEqual({ elapsedSeconds: 30, lastTickAt: 500 })
+    expect(load({ elapsedSeconds: -3, lastTickAt: 500 })).toBeNull()
+    expect(load('later')).toBeNull()
   })
 })

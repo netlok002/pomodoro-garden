@@ -34,6 +34,7 @@ const setup = (network = fakeNetwork()) => {
     place: null,
     forecastCache: null,
     growing: null,
+    rest: null,
     lastSeen: 1,
   }
   const game = createGameState(() => fresh, () => {})

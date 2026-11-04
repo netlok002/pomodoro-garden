@@ -1,11 +1,12 @@
 // The plant currently growing, kept in real time. Instead of counting timer ticks
 // (which phones slow down or pause when locked), each update adds the real time that
 // passed since the last one, so a locked phone catches up the moment it wakes.
-import { getSpecies } from './species.ts'
 import { addWeatherTime, type Weather, type WeatherTally } from '../weather/weather.ts'
 
 export interface GrowingRun {
   speciesId: string
+  // The focus timer chosen for this plant.
+  durationMinutes: number
   elapsedSeconds: number
   weatherSeconds: WeatherTally
   // The garden slot of a resumed sprout; null for a fresh seed.
@@ -19,9 +20,10 @@ interface ResumeFrom {
   slotIndex: number
 }
 
-export function startRun(speciesId: string, now: number, resume?: ResumeFrom): GrowingRun {
+export function startRun(speciesId: string, durationMinutes: number, now: number, resume?: ResumeFrom): GrowingRun {
   return {
     speciesId,
+    durationMinutes,
     elapsedSeconds: resume?.elapsedSeconds ?? 0,
     weatherSeconds: resume?.weatherSeconds ?? {},
     slotIndex: resume?.slotIndex ?? null,
@@ -42,5 +44,5 @@ export function advanceRun(run: GrowingRun, now: number, speed: number, weather:
 }
 
 export function isRunDone(run: GrowingRun): boolean {
-  return run.elapsedSeconds >= getSpecies(run.speciesId).durationMinutes * 60
+  return run.elapsedSeconds >= run.durationMinutes * 60
 }

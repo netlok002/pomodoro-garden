@@ -1,6 +1,6 @@
 import { openModal } from './modal.ts'
 import { playBookClose, playBookOpen } from '../audio/sfx.ts'
-import { speciesArt } from '../art/art.ts'
+import { seedArt, speciesArt } from '../art/art.ts'
 import { bookProgress, type Book, type BookEntry } from '../game/book.ts'
 import { SPECIES, type Species } from '../game/species.ts'
 import { WEATHER_LABELS } from '../weather/weather.ts'
@@ -15,9 +15,8 @@ function cardHtml(species: Species, book: Book): string {
   if (!page.normal && !page.perfect) {
     return `
       <div class="book-card undiscovered">
-        <div class="book-art">${speciesArt(species.id)}</div>
+        <div class="book-art">${seedArt(species.id)}</div>
         <p class="book-name">???</p>
-        <p class="page-note">${species.durationMinutes} min seed</p>
       </div>
     `
   }
@@ -33,7 +32,6 @@ function cardHtml(species: Species, book: Book): string {
     <div class="book-card">
       ${art}
       <p class="book-name">${species.name}</p>
-      <p class="page-note">${species.durationMinutes} min seed</p>
       <p class="page-note">${countLine('normal', page.normal)} · ${countLine('perfect', page.perfect)}</p>
       ${hasPerfect ? `<p class="page-note">perfect under ${WEATHER_LABELS[species.perfectWeather]}</p>` : ''}
     </div>

@@ -4,7 +4,8 @@ import { localDateKey } from '../game/dates.ts'
 import type { WeatherOverride } from '../weather/weather.ts'
 import type { CachedForecast, Place } from '../weather/realWeather.ts'
 import type { GrowingRun } from '../game/growingRun.ts'
-import { cleanBook, cleanForecastCache, cleanOverride, cleanPendingBloom, cleanPlace, cleanPlant, cleanRun } from './cleanSave.ts'
+import type { RestBreak } from '../game/pomodoro.ts'
+import { cleanBook, cleanBreak, cleanForecastCache, cleanOverride, cleanPendingBloom, cleanPlace, cleanPlant, cleanRun } from './cleanSave.ts'
 
 const STORAGE_KEY = 'pomodoro-garden'
 
@@ -17,6 +18,8 @@ export interface StoredState {
   forecastCache: CachedForecast | null
   // The plant growing right now, so a session survives a locked phone or a closed tab.
   growing: GrowingRun | null
+  // The break after a bloom, while it counts down.
+  rest: RestBreak | null
   lastSeen: number
 }
 
@@ -53,6 +56,7 @@ export function parseState(raw: string | null, now: number): StoredState {
     place: null,
     forecastCache: null,
     growing: null,
+    rest: null,
     lastSeen: now,
   }
   if (!raw) return fresh
@@ -68,6 +72,7 @@ export function parseState(raw: string | null, now: number): StoredState {
       place: cleanPlace(parsed.place),
       forecastCache: cleanForecastCache(parsed.forecastCache),
       growing: cleanRun(parsed.growing),
+      rest: cleanBreak(parsed.rest),
       lastSeen: Number.isFinite(parsed.lastSeen) ? parsed.lastSeen : now,
     }
   } catch {

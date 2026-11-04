@@ -14,7 +14,8 @@ export interface GardenHandlers {
 }
 
 // Handlers are omitted while a timer runs, so nothing can be resumed or picked mid-session.
-export function renderGarden(container: HTMLElement, garden: Garden, handlers?: GardenHandlers) {
+// known: species that have bloomed before; other sprouts stay nameless.
+export function renderGarden(container: HTMLElement, garden: Garden, known: Set<string>, handlers?: GardenHandlers) {
   const clickable = handlers ? ' clickable' : ''
 
   const slots = Array.from({ length: GARDEN_CAPACITY }, (_, index) => {
@@ -28,10 +29,11 @@ export function renderGarden(container: HTMLElement, garden: Garden, handlers?: 
       return `<div class="garden-slot flower${perfect}${clickable}" data-slot="${index}" title="${title}">${speciesArt(species.id, IN_BOX)}</div>`
     }
 
-    const minutesLeft = Math.ceil((species.durationMinutes * 60 - plant.elapsedSeconds) / 60)
+    const minutesLeft = Math.ceil((plant.durationMinutes * 60 - plant.elapsedSeconds) / 60)
+    const name = known.has(species.id) ? `${species.name} sprout` : 'Mystery sprout'
     return `
-      <div class="garden-slot sprout${clickable}" data-slot="${index}" aria-label="${species.name} sprout, ${minutesLeft} minutes left">
-        ${plantArt(species, plant.elapsedSeconds, IN_BOX)}
+      <div class="garden-slot sprout${clickable}" data-slot="${index}" aria-label="${name}, ${minutesLeft} minutes left">
+        ${plantArt(species, plant.elapsedSeconds, plant.durationMinutes, IN_BOX)}
         <span class="garden-slot-minutes">${minutesLeft}m</span>
       </div>
     `

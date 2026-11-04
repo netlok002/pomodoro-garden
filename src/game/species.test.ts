@@ -7,13 +7,6 @@ describe('SPECIES', () => {
     expect(SPECIES).toHaveLength(8)
   })
 
-  it('has exactly 2 seeds for each length', () => {
-    for (const minutes of [15, 30, 45, 60]) {
-      const matching = SPECIES.filter((species) => species.durationMinutes === minutes)
-      expect(matching).toHaveLength(2)
-    }
-  })
-
   it('has each weather preferred by exactly 2 species', () => {
     for (const weather of WEATHERS) {
       const matching = SPECIES.filter((species) => species.perfectWeather === weather)

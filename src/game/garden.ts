@@ -11,6 +11,8 @@ export interface Flower {
 export interface Sprout {
   kind: 'sprout'
   speciesId: string
+  // The focus timer it was planted with, so a resumed sprout keeps its length.
+  durationMinutes: number
   elapsedSeconds: number
   weatherSeconds: WeatherTally
 }

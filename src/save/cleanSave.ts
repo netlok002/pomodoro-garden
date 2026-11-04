@@ -6,6 +6,7 @@ import { GARDEN_CAPACITY, type PendingBloom, type Plant } from '../game/garden.t
 import type { Book, BookEntry, Variant } from '../game/book.ts'
 import type { CachedForecast, Place } from '../weather/realWeather.ts'
 import type { GrowingRun } from '../game/growingRun.ts'
+import type { RestBreak } from '../game/pomodoro.ts'
 import { SPECIES } from '../game/species.ts'
 import { WEATHERS, type Forecast, type Weather, type WeatherOverride, type WeatherTally } from '../weather/weather.ts'
 
@@ -13,6 +14,24 @@ const isKnownSpecies = (id: unknown): id is string => SPECIES.some((species) => 
 const isWeather = (value: unknown): value is Weather => WEATHERS.includes(value as Weather)
 const isDateKey = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const isCount = (value: unknown): value is number => Number.isFinite(value) && (value as number) >= 0
+
+// Before the timer was its own choice, each seed had a fixed length. Sprouts and runs
+// saved back then keep the length they were planted with.
+const OLD_SEED_MINUTES: Record<string, number> = {
+  glowcap: 15,
+  zipbloom: 15,
+  murkmoss: 30,
+  prismpetal: 30,
+  driptongue: 45,
+  veilvine: 45,
+  gloomorchid: 60,
+  'solar-thistle': 60,
+}
+
+function cleanDuration(value: unknown, speciesId: string): number {
+  if (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 120) return value as number
+  return OLD_SEED_MINUTES[speciesId] ?? 25
+}
 
 function cleanTally(value: unknown): WeatherTally {
   if (!isObject(value)) return {}
@@ -30,6 +49,7 @@ export function cleanPlant(value: unknown): Plant | null {
     return {
       kind: 'sprout',
       speciesId: value.speciesId,
+      durationMinutes: cleanDuration(value.durationMinutes, value.speciesId),
       elapsedSeconds: value.elapsedSeconds,
       weatherSeconds: cleanTally(value.weatherSeconds),
     }
@@ -102,9 +122,15 @@ export function cleanRun(value: unknown): GrowingRun | null {
   if (!slotIsValid) return null
   return {
     speciesId: value.speciesId,
+    durationMinutes: cleanDuration(value.durationMinutes, value.speciesId),
     elapsedSeconds: value.elapsedSeconds,
     weatherSeconds: cleanTally(value.weatherSeconds),
     slotIndex: slot,
     lastTickAt: value.lastTickAt,
   }
+}
+
+export function cleanBreak(value: unknown): RestBreak | null {
+  if (!isObject(value) || !isCount(value.elapsedSeconds) || !Number.isFinite(value.lastTickAt)) return null
+  return { elapsedSeconds: value.elapsedSeconds, lastTickAt: value.lastTickAt }
 }

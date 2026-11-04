@@ -11,6 +11,7 @@ const saved: StoredState = {
   place: null,
   forecastCache: null,
   growing: null,
+  rest: null,
   lastSeen: 1,
 }
 

@@ -12,7 +12,7 @@ import {
 } from './garden.ts'
 
 const flower: Plant = { kind: 'flower', speciesId: 'glowcap', perfect: false }
-const sprout: Plant = { kind: 'sprout', speciesId: 'veilvine', elapsedSeconds: 600, weatherSeconds: {} }
+const sprout: Plant = { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 40, elapsedSeconds: 600, weatherSeconds: {} }
 
 const gardenOf = (count: number): Garden =>
   emptyGarden().map((slot, index) => (index < count ? flower : slot))

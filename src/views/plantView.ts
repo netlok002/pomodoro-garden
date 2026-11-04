@@ -1,26 +1,39 @@
 import { bloomStageFor, growthStage, stageName } from '../game/growth.ts'
-import { sparkleArt, speciesArt, stageArt, type PlantArtOptions } from '../art/art.ts'
+import { seedArt, sparkleArt, speciesArt, stageArt, type PlantArtOptions } from '../art/art.ts'
 import type { Species } from '../game/species.ts'
 
-export function plantArt(species: Species, elapsedSeconds: number, options: PlantArtOptions = {}): string {
-  const durationSeconds = species.durationMinutes * 60
-  const name = stageName(growthStage(elapsedSeconds, durationSeconds), bloomStageFor(durationSeconds))
-  return name === 'bloom' ? speciesArt(species.id, options) : stageArt(name, options)
+// What a seed is called on screen: nothing gives it away until it has bloomed once.
+export const seedLabel = (species: Species, known: boolean) => (known ? `${species.name} seed` : 'Mystery seed')
+
+function stageOf(elapsedSeconds: number, durationMinutes: number) {
+  const durationSeconds = durationMinutes * 60
+  return stageName(growthStage(elapsedSeconds, durationSeconds), bloomStageFor(durationSeconds))
 }
 
-export function renderGrowingPlant(container: HTMLElement, species: Species, elapsedSeconds: number) {
-  const durationSeconds = species.durationMinutes * 60
-  const name = stageName(growthStage(elapsedSeconds, durationSeconds), bloomStageFor(durationSeconds))
+// A planted seed still looks like its own species' seed until it sprouts.
+export function plantArt(species: Species, elapsedSeconds: number, durationMinutes: number, options: PlantArtOptions = {}): string {
+  const stage = stageOf(elapsedSeconds, durationMinutes)
+  if (stage === 'bloom') return speciesArt(species.id, options)
+  if (stage === 'seed') return seedArt(species.id, options)
+  return stageArt(stage, options)
+}
+
+export function renderGrowingPlant(container: HTMLElement, species: Species, elapsedSeconds: number, durationMinutes: number, known: boolean) {
+  const stage = stageOf(elapsedSeconds, durationMinutes)
   container.innerHTML = `
-    <div class="plant-art">${plantArt(species, elapsedSeconds)}</div>
-    <p>${species.name} · ${name}</p>
+    <div class="plant-art">${plantArt(species, elapsedSeconds, durationMinutes)}</div>
+    <p>${known ? species.name : 'Mystery plant'} · ${stage}</p>
   `
 }
 
-export function renderSeedChoice(container: HTMLElement, species: Species) {
+// The chosen seed while idle. The whole thing is a button that opens the seed picker.
+export function renderSeedChoice(container: HTMLElement, species: Species, known: boolean) {
   container.innerHTML = `
-    <div class="plant-art">${stageArt('seed')}</div>
-    <p>${species.name} seed</p>
+    <button type="button" class="seed-choice" aria-label="${seedLabel(species, known)}. Choose a seed">
+      <span class="plant-art">${seedArt(species.id)}</span>
+      <span class="seed-choice-label">${seedLabel(species, known)}</span>
+      <span class="choice-hint">tap to change seed</span>
+    </button>
   `
 }
 
