@@ -17,19 +17,21 @@ const smooth = (a: number, b: number, x: number) => {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const f = (n: number) => n.toFixed(2)
 
-// The pencil wobble and watercolour bleed, shared by every plant on the page.
+// The pencil wobble and watercolour bleed, shared by every plant on the page. The region
+// is kept snug around the 100x130 plant box: Safari draws nothing at all when a filter
+// region gets too large in device pixels (as it did on iPhones).
 export const PLANT_FILTERS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <filter id="pg-ink-a" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200">
+    <filter id="pg-ink-a" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
       <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" />
       <feDisplacementMap in="SourceGraphic" scale="1.4" />
     </filter>
-    <filter id="pg-ink-b" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200">
+    <filter id="pg-ink-b" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
       <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" />
       <feDisplacementMap in="SourceGraphic" scale="2.4" />
     </filter>
-    <filter id="pg-wash" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200">
+    <filter id="pg-wash" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
       <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7" result="noise" />
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" result="bled" />
       <feGaussianBlur in="bled" stdDeviation="0.35" />
