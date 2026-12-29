@@ -14,7 +14,7 @@
     "vite": "^8.2.0",
     "vitest": "^4.1.12"
   },
-  "dependencies": {
+  "optionalDependencies": {
     "@rolldown/binding-win32-x64-msvc": "^1.2.16"
   }
 }

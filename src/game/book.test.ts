@@ -16,6 +16,14 @@ describe('recordPick', () => {
     })
   })
 
+  it('remembers the last specimen pressed', () => {
+    let book = recordPick({}, 'glowcap', 'normal', '2026-10-29', 11)
+    book = recordPick(book, 'glowcap', 'normal', '2026-10-30', 22)
+    expect(book.glowcap.normal?.seed).toBe(22)
+    // A pick without a seed (an old flower) keeps the last known one.
+    expect(recordPick(book, 'glowcap', 'normal', '2026-10-31').glowcap.normal?.seed).toBe(22)
+  })
+
   it('keeps normal and perfect entries separate', () => {
     const book: Book = { glowcap: { normal: { count: 3, firstFound: '2026-10-29' } } }
     const updated = recordPick(book, 'glowcap', 'perfect', '2026-11-01')

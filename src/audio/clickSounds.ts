@@ -2,15 +2,16 @@ import { playWoodBlock } from './sfx.ts'
 
 // Everything the player can click that should answer with a soft wood-block tok.
 const CLICKABLE = [
-  '.timer-value',
   '.round-button',
+  '.chip',
+  '.nav',
+  '.hero-plant',
   '.pill-button',
   '.text-button',
-  '.seed-choice',
   '.wheel-wedge',
   '.garden-slot.clickable',
   '.forecast-today',
-  '.book-art-toggle',
+  '.specimen-toggle',
   '.book-tab',
   '.radio-button',
   '.modal-close',

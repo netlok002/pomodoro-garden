@@ -3,6 +3,7 @@ import {
   GARDEN_CAPACITY,
   emptyGarden,
   PLANTING_ORDER,
+  plantSeed,
   nextEmptySlot,
   isFull,
   placePlant,
@@ -117,5 +118,16 @@ describe('removePlant', () => {
 
   it('frees space in a full garden', () => {
     expect(isFull(removePlant(gardenOf(5), 0))).toBe(false)
+  })
+})
+
+describe('plantSeed', () => {
+  it('uses the plant’s own seed when it has one', () => {
+    expect(plantSeed({ speciesId: 'glowcap', seed: 42 }, 0)).toBe(42)
+  })
+
+  it('works out a steady seed for older plants from species and slot', () => {
+    expect(plantSeed({ speciesId: 'glowcap' }, 1)).toBe(plantSeed({ speciesId: 'glowcap' }, 1))
+    expect(plantSeed({ speciesId: 'glowcap' }, 1)).not.toBe(plantSeed({ speciesId: 'glowcap' }, 2))
   })
 })

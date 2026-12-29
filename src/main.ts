@@ -5,6 +5,7 @@ import { initClickSounds } from './audio/clickSounds.ts'
 import { createMusicPlayer } from './music/musicPlayer.ts'
 import { openRadio } from './views/radioView.ts'
 import { SKETCH_FILTERS, bookArt, flowerboxArt, noteArt, radioArt } from './art/art.ts'
+import { PLANT_FILTERS, trackGaze } from './art/flora.ts'
 
 // Speed-up shortcuts (Ctrl+Shift+1–4) only exist when running locally, not on the live site.
 if (import.meta.env.DEV) initDevSpeed()
@@ -12,13 +13,38 @@ initClickSounds()
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   ${SKETCH_FILTERS}
-  <main>
-    <button id="book-button" class="book-button" title="Flower Book" aria-label="Flower Book">${bookArt()}</button>
-    <div id="forecast" class="forecast"></div>
-    <div id="plant"></div>
-    <div id="timer-display"></div>
-    <div id="controls"></div>
-    <div class="garden-wrap">
+  ${PLANT_FILTERS}
+  <canvas id="sky" class="sky" aria-hidden="true"></canvas>
+  <main class="app">
+    <header class="top">
+      <button id="book-button" class="book-button" title="Flower Book (B)" aria-label="Flower Book">${bookArt()}</button>
+      <button id="forecast" class="forecast" type="button"></button>
+      <span class="top-end" aria-hidden="true"></span>
+    </header>
+
+    <section class="stage">
+      <div class="hero-row">
+        <button type="button" id="prev-seed" class="nav" aria-label="Previous seed (←)">‹</button>
+        <div id="hero" class="hero">
+          <div class="breath" aria-hidden="true"></div>
+          <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ring-track" cx="50" cy="50" r="47" />
+            <circle id="ring" class="ring-fill" cx="50" cy="50" r="47" pathLength="1" />
+          </svg>
+          <button type="button" id="hero-plant" class="hero-plant"></button>
+          <div id="burst" class="burst" aria-hidden="true"></div>
+        </div>
+        <button type="button" id="next-seed" class="nav" aria-label="Next seed (→)">›</button>
+      </div>
+      <div class="caption" aria-live="polite">
+        <div id="plant-name" class="plant-name"></div>
+        <div id="plant-sub" class="plant-sub"></div>
+      </div>
+      <div id="timer-display" class="timer"></div>
+      <div id="controls" class="controls"></div>
+    </section>
+
+    <footer class="garden-wrap">
       <div id="garden" class="garden"></div>
       <div class="flowerbox">${flowerboxArt()}</div>
       <button id="radio-button" class="radio-button" aria-label="Radio" aria-describedby="radio-bubble">${radioArt()}</button>
@@ -32,23 +58,33 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <span class="music-note note-2">${noteArt('pair')}</span>
         <span class="music-note note-3">${noteArt('single')}</span>
       </div>
-    </div>
-    <p id="note" class="note"></p>
+    </footer>
   </main>
+  <div id="toast" class="toast" role="status"></div>
 `
 
 const element = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
 
 const music = createMusicPlayer(import.meta.env.BASE_URL)
 
+trackGaze()
+
 initSession(
   {
-    forecast: element('forecast'),
-    plant: element('plant'),
+    sky: element('sky') as HTMLCanvasElement,
+    forecast: element('forecast') as HTMLButtonElement,
+    hero: element('hero'),
+    heroPlant: element('hero-plant'),
+    ring: document.querySelector<SVGCircleElement>('#ring')!,
+    burst: element('burst'),
+    prevSeed: element('prev-seed'),
+    nextSeed: element('next-seed'),
+    name: element('plant-name'),
+    sub: element('plant-sub'),
     display: element('timer-display'),
     controls: element('controls'),
     garden: element('garden'),
-    note: element('note'),
+    toast: element('toast'),
     bookButton: element('book-button'),
   },
   {

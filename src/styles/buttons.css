@@ -1,0 +1,92 @@
+/* Buttons. The main action (Plant, Pause, Skip break): a round rose button. */
+.round-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  padding: 0.4rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--rose-deep);
+  box-shadow: 0 2px 6px rgba(91, 78, 63, 0.28);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.1;
+  color: var(--button-text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.round-button:hover {
+  background: #93505a;
+}
+
+.round-button:active {
+  transform: scale(0.96);
+}
+
+/* Pause: an outline, quieter than Plant. */
+.round-button.soft {
+  background: none;
+  color: var(--rose-deep);
+  box-shadow: inset 0 0 0 1.5px var(--rose-deep);
+}
+
+.round-button.soft:hover {
+  background: rgba(217, 165, 168, 0.2);
+}
+
+/* Plant with a full garden. */
+.round-button:disabled {
+  background: var(--ink-soft);
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Choices with longer words (Plant in garden, Keep growing): rounded pills. */
+.pill-button {
+  padding: 0.35rem 1.1rem;
+  border: 1px solid var(--rose-deep);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--rose-deep);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pill-button:hover {
+  background: rgba(217, 165, 168, 0.25);
+}
+
+.pill-button.primary {
+  background: var(--rose-deep);
+  color: var(--button-text);
+  box-shadow: 0 1px 3px rgba(91, 78, 63, 0.25);
+}
+
+.pill-button.primary:hover {
+  background: #93505a;
+}
+
+/* A quiet link-like button, e.g. "skip" beside the break during a celebration. */
+.text-button {
+  margin-top: 0.2rem;
+  padding: 0.2rem 0.4rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-style: italic;
+  letter-spacing: normal;
+  color: var(--rose-deep);
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+

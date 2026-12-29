@@ -34,34 +34,108 @@
 
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1.1rem 1rem;
+  padding-top: 0.5rem;
+  text-align: center;
 }
 
-.book-card {
-  padding: 0.75rem 0.5rem;
-  border: 1px solid rgba(154, 139, 116, 0.5);
-  border-radius: 3px;
-  background: rgba(255, 250, 232, 0.6);
+/* One taped-in specimen page per species. */
+.book-page {
+  position: relative;
+  padding: 0.9rem 0.85rem 0.75rem;
+  border-radius: 6px;
+  background: #fffaf0;
+  box-shadow: 0 1px 2px rgba(91, 78, 63, 0.15), 0 6px 14px rgba(91, 78, 63, 0.07);
 }
 
-.book-art {
+/* Washi tape holding each specimen down, in three colours. */
+.book-page:not(.undiscovered)::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 64px;
+  height: 18px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(217, 165, 168, 0.55);
+}
+
+.book-page:nth-child(3n + 2)::before {
+  background: rgba(180, 194, 160, 0.6);
+  transform: translateX(-50%) rotate(2deg);
+}
+
+.book-page:nth-child(3n)::before {
+  background: rgba(169, 198, 216, 0.6);
+}
+
+.book-page.undiscovered {
+  background: rgba(255, 250, 240, 0.5);
+  box-shadow: inset 0 0 0 1.5px rgba(154, 139, 116, 0.25);
+}
+
+.specimen {
   display: block;
-  width: 4.5rem;
-  height: 4.5rem;
-  margin: 0 auto 0.4rem;
+  width: 62%;
+  aspect-ratio: 100 / 130;
+  margin: 0 auto;
   padding: 0;
   border: none;
   background: none;
 }
 
-.book-art-toggle {
+.specimen-toggle {
   cursor: pointer;
 }
 
+.specimen.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed rgba(154, 139, 116, 0.5);
+  border-radius: 50% 50% 8px 8px;
+  font-size: 2.4rem;
+  color: var(--ink-soft);
+}
+
 .book-name {
-  margin: 0;
-  font-size: 1.1rem;
+  margin: 0.5rem 0 0.1rem;
+  font-weight: normal;
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+.page-notes {
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.page-stats,
+.page-fav {
+  margin: 0.15rem 0;
+  font-size: 0.8rem;
+}
+
+.page-fav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.fav-art {
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.gold {
+  color: #b08a2e;
 }
 
 .page-note {
@@ -69,17 +143,6 @@
   font-size: 0.8rem;
   font-style: italic;
   color: var(--ink-soft);
-}
-
-/* Not found yet: a faint dashed silhouette. */
-.book-card.undiscovered .sketch {
-  stroke: var(--ink-soft);
-  stroke-dasharray: 1.5 2.5;
-  opacity: 0.45;
-}
-
-.book-card.undiscovered .sketch-echo {
-  display: none;
 }
 
 /* Book tabs and the Settings panel. */
