@@ -19,25 +19,31 @@ const f = (n: number) => n.toFixed(2)
 
 // The pencil wobble and watercolour bleed, shared by every plant on the page. The region
 // is kept snug around the 100x130 plant box: Safari draws nothing at all when a filter
-// region gets too large in device pixels (as it did on iPhones).
-export const PLANT_FILTERS = `
+// region gets too large in device pixels (as it did on iPhones). Phones get one octave of
+// noise instead of two or three: the wobble looks nearly the same and costs far less, as
+// every line of every plant runs through these on each frame something moves.
+export function plantFilters(light = matchMedia('(pointer: coarse)').matches): string {
+  const octaves = (n: number) => (light ? 1 : n)
+  const region = 'filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210"'
+  return `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <filter id="pg-ink-a" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
-      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" />
+    <filter id="pg-ink-a" ${region}>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="${octaves(2)}" seed="3" />
       <feDisplacementMap in="SourceGraphic" scale="1.4" />
     </filter>
-    <filter id="pg-ink-b" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
-      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" />
+    <filter id="pg-ink-b" ${region}>
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="${octaves(2)}" seed="11" />
       <feDisplacementMap in="SourceGraphic" scale="2.4" />
     </filter>
-    <filter id="pg-wash" filterUnits="userSpaceOnUse" x="-40" y="-40" width="180" height="210">
-      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7" result="noise" />
+    <filter id="pg-wash" ${region}>
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="${octaves(3)}" seed="7" result="noise" />
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" result="bled" />
       <feGaussianBlur in="bled" stdDeviation="0.35" />
     </filter>
   </defs>
 </svg>`
+}
 
 // A shape painted twice: a slightly offset watercolour wash, then two wobbly ink lines.
 export function inked(d: string, fill?: string, cls = ''): string {

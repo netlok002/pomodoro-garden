@@ -135,3 +135,18 @@
     animation: none;
   }
 }
+
+/* Phones: every moving line is re-run through the ink filters each frame, which is more
+   than a phone can do for a whole garden while keeping the timer smooth. Only the plant in
+   the window keeps its small motions, and the washes skip the multiply blend (a costly
+   extra layer each) — at 85% opacity on paper they look almost the same. */
+@media (pointer: coarse) {
+  .wash {
+    mix-blend-mode: normal;
+  }
+
+  .garden .plant *,
+  .book-page .plant * {
+    animation: none !important;
+  }
+}

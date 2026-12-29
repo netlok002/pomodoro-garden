@@ -382,15 +382,21 @@ export function initSession(elements: SessionElements, hooks: SessionHooks = {})
       document.title = `${time} · ${isKnown ? species.name : 'Mystery plant'}`
     }
 
-    // How far the plant has grown right now, between saved ticks.
-    const frame = () => {
+    // How far the plant has grown right now, between saved ticks. Redrawing the plant is
+    // the costly part (every line runs through the ink filters), and at normal speed it
+    // moves a few hundredths of a percent a second, so a few redraws a second look just as
+    // smooth. Faster dev speeds redraw every frame.
+    let lastDraw = 0
+    const frame = (now: number) => {
       const run = game.current.growing
       if (!run) return
+      animation = requestAnimationFrame(frame)
+      if (getSpeed() <= 4 && now - lastDraw < 400) return
+      lastDraw = now
       const elapsed = run.elapsedSeconds + (Math.max(0, Date.now() - run.lastTickAt) / 1000) * getSpeed()
       const progress = Math.min(1, elapsed / totalSeconds)
       hero.grow(progress)
       hero.setRing(progress)
-      animation = requestAnimationFrame(frame)
     }
 
     const stop = () => {

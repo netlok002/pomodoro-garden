@@ -5,7 +5,7 @@ import { initClickSounds } from './audio/clickSounds.ts'
 import { createMusicPlayer } from './music/musicPlayer.ts'
 import { openRadio } from './views/radioView.ts'
 import { SKETCH_FILTERS, bookArt, flowerboxArt, noteArt, radioArt } from './art/art.ts'
-import { PLANT_FILTERS, trackGaze } from './art/flora.ts'
+import { plantFilters, trackGaze } from './art/flora.ts'
 
 // Speed-up shortcuts (Ctrl+Shift+1–4) only exist when running locally, not on the live site.
 if (import.meta.env.DEV) initDevSpeed()
@@ -13,7 +13,7 @@ initClickSounds()
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   ${SKETCH_FILTERS}
-  ${PLANT_FILTERS}
+  ${plantFilters()}
   <canvas id="sky" class="sky" aria-hidden="true"></canvas>
   <main class="app">
     <header class="top">
