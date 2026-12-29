@@ -1,7 +1,9 @@
 /* The garden's styles, one file per area of the page. */
 @import './base.css';
+@import './flora.css';
+@import './stage.css';
 @import './modal.css';
-@import './plant.css';
+@import './buttons.css';
 @import './forecast.css';
 @import './garden.css';
 @import './pages.css';

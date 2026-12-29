@@ -3,17 +3,22 @@ export type Variant = 'normal' | 'perfect'
 export interface BookEntry {
   count: number
   firstFound: string
+  // The last specimen pressed, so the book shows the actual plant (see Flower.seed).
+  seed?: number
 }
 
 // Keyed by species id, then by variant. Missing entries are flowers not found yet.
 export type Book = Record<string, Partial<Record<Variant, BookEntry>>>
 
-export function recordPick(book: Book, speciesId: string, variant: Variant, date: string): Book {
+export function recordPick(book: Book, speciesId: string, variant: Variant, date: string, seed?: number): Book {
   const page = book[speciesId] ?? {}
   const existing = page[variant]
-  const entry: BookEntry = existing
-    ? { count: existing.count + 1, firstFound: existing.firstFound }
-    : { count: 1, firstFound: date }
+  const lastSeed = seed ?? existing?.seed
+  const entry: BookEntry = {
+    count: (existing?.count ?? 0) + 1,
+    firstFound: existing?.firstFound ?? date,
+    ...(lastSeed === undefined ? {} : { seed: lastSeed }),
+  }
   return { ...book, [speciesId]: { ...page, [variant]: entry } }
 }
 

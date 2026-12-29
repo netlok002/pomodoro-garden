@@ -2,7 +2,7 @@ import { openModal } from './modal.ts'
 import { SPECIES } from '../game/species.ts'
 import { seedArt } from '../art/art.ts'
 import { pointOnCircle, wedgePath } from './wheel.ts'
-import { seedLabel } from './plantView.ts'
+import { seedLabel } from './heroView.ts'
 
 const ART_RADIUS = 60
 const ART_SIZE = 40

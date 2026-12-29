@@ -4,7 +4,6 @@
   main {
     /* Bigger slots: the planter fills about 80% of the screen. */
     --slot: min(5.6rem, 18vw);
-    padding: 1rem 0 1.5rem;
   }
 
   /* The radio, its bubble and its notes now position against the whole page column. */
@@ -14,8 +13,8 @@
 
   .radio-button {
     left: auto;
-    right: calc(50% - var(--box-width) / 2);
-    top: 1rem;
+    right: max(1rem, env(safe-area-inset-right));
+    top: max(0.9rem, env(safe-area-inset-top));
     bottom: auto;
     width: 3rem;
     height: 3rem;
@@ -24,16 +23,16 @@
   /* The notes drift up from the radio's new spot. */
   .music-notes {
     left: auto;
-    right: calc(50% - var(--box-width) / 2);
-    top: -1.6rem;
+    right: max(1rem, env(safe-area-inset-right));
+    top: calc(max(0.9rem, env(safe-area-inset-top)) - 2.4rem);
     bottom: auto;
     width: 3rem;
   }
 
   /* The bubble opens downward from the radio, its tail pointing up. */
   .radio-bubble {
-    right: calc(50% - var(--box-width) / 2);
-    top: calc(1rem + 3rem + 0.9rem);
+    right: max(1rem, env(safe-area-inset-right));
+    top: calc(max(0.9rem, env(safe-area-inset-top)) + 3rem + 0.9rem);
     bottom: auto;
   }
 
@@ -44,17 +43,9 @@
     transform: rotate(-135deg);
   }
 
-  .book-button {
-    top: 1rem;
-  }
-
   /* Labels readable at arm's length. */
   .forecast-label {
     font-size: 0.82rem;
-  }
-
-  .forecast-today .forecast-label {
-    font-size: 0.92rem;
   }
 
   .garden-slot-minutes {
@@ -78,9 +69,17 @@
     padding: 0.5rem 1rem 2rem;
   }
 
-  /* Two flower cards per row. */
+  /* Two flower pages per row. */
   .book-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 0.6rem;
+    gap: 1rem 0.6rem;
+  }
+
+  .timer .time {
+    font-size: 2.6rem;
+  }
+
+  .nav {
+    width: 2.25rem;
   }
 }

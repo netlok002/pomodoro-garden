@@ -1,41 +1,59 @@
 import { openModal } from './modal.ts'
 import { playBookClose, playBookOpen } from '../audio/sfx.ts'
-import { seedArt, speciesArt } from '../art/art.ts'
-import { bookProgress, type Book, type BookEntry } from '../game/book.ts'
-import { SPECIES, type Species } from '../game/species.ts'
+import { weatherArt } from '../art/art.ts'
+import { PlantView } from '../art/flora.ts'
+import { bookProgress, type Book } from '../game/book.ts'
+import { SPECIES, getSpecies, type Species } from '../game/species.ts'
 import { WEATHER_LABELS } from '../weather/weather.ts'
 import { escapeHtml } from '../util/html.ts'
+import { seedFromText } from '../util/random.ts'
 
-function countLine(label: string, entry: BookEntry | undefined): string {
-  return entry ? `${label} ×${entry.count}` : `${label} —`
-}
-
-function cardHtml(species: Species, book: Book): string {
+// One taped-in page per species. Pressed flowers show the actual specimen (normal or
+// perfect, tap to switch when there are both); grown-but-unpressed ones are named but
+// empty; the rest stay a mystery.
+function pageHtml(species: Species, book: Book, known: Set<string>): string {
   const page = book[species.id] ?? {}
   if (!page.normal && !page.perfect) {
+    const grown = known.has(species.id)
     return `
-      <div class="book-card undiscovered">
-        <div class="book-art">${seedArt(species.id)}</div>
-        <p class="book-name">???</p>
-      </div>
+      <article class="book-page ${grown ? 'unpressed' : 'undiscovered'}">
+        <div class="specimen empty" aria-hidden="true">${grown ? '' : '?'}</div>
+        <h3 class="book-name">${grown ? species.name : 'Undiscovered'}</h3>
+        <p class="page-note">${grown ? 'Grown, but not pressed yet.' : 'Plant mystery seeds to find it.'}</p>
+      </article>
     `
   }
 
-  // Once a perfect is found, the drawing toggles between normal and glowing,
-  // and the card reveals which weather the species loves.
-  const hasPerfect = Boolean(page.perfect)
-  const art = hasPerfect
-    ? `<button class="book-art book-art-toggle perfect" title="Show normal / perfect">${speciesArt(species.id)}</button>`
-    : `<div class="book-art">${speciesArt(species.id)}</div>`
+  const normal = page.normal?.count ?? 0
+  const perfect = page.perfect?.count ?? 0
+  const both = normal > 0 && perfect > 0
+  const specimen = both
+    ? `<button type="button" class="specimen specimen-toggle" data-species="${species.id}" data-variant="perfect" aria-label="Show normal or perfect ${species.name}" title="Show normal / perfect"></button>`
+    : `<div class="specimen" data-species="${species.id}" data-variant="${perfect ? 'perfect' : 'normal'}"></div>`
 
+  // Once a perfect is found, the page reveals which weather the species loves.
+  const favourite = perfect
+    ? `<span class="fav-art">${weatherArt(species.perfectWeather)}</span> loves ${WEATHER_LABELS[species.perfectWeather].toLowerCase()}`
+    : 'favourite weather: ?'
   return `
-    <div class="book-card">
-      ${art}
-      <p class="book-name">${species.name}</p>
-      <p class="page-note">${countLine('normal', page.normal)} · ${countLine('perfect', page.perfect)}</p>
-      ${hasPerfect ? `<p class="page-note">perfect under ${WEATHER_LABELS[species.perfectWeather]}</p>` : ''}
-    </div>
+    <article class="book-page">
+      ${specimen}
+      <h3 class="book-name">${species.name}</h3>
+      <p class="page-notes">${species.notes}</p>
+      <p class="page-stats">pressed ×${normal + perfect}${perfect ? ` · <span class="gold">✦ ${perfect} perfect</span>` : ''}</p>
+      <p class="page-fav">${favourite}</p>
+    </article>
   `
+}
+
+// Draws the pressed specimen into a page's frame.
+function pressSpecimen(spot: HTMLElement, book: Book) {
+  const species = getSpecies(spot.dataset.species!)
+  const variant = spot.dataset.variant === 'perfect' ? 'perfect' : 'normal'
+  const seed = book[species.id]?.[variant]?.seed ?? seedFromText(species.id)
+  const view = new PlantView(species, seed, { ground: false, pressed: true, perfect: variant === 'perfect' })
+  view.set(1)
+  spot.replaceChildren(view.svg)
 }
 
 // What the Settings tab needs from the session. The book never talks to the network itself.
@@ -78,10 +96,11 @@ function settingsHtml(settings: BookSettings): string {
   `
 }
 
-export function openBook(book: Book, settings: BookSettings) {
+export function openBook(book: Book, known: Set<string>, settings: BookSettings) {
   playBookOpen()
   openModal((body, close) => {
     const { found, total } = bookProgress(book, SPECIES.length)
+    const pressed = Object.values(book).reduce((sum, page) => sum + (page.normal?.count ?? 0) + (page.perfect?.count ?? 0), 0)
     body.innerHTML = `
       <div class="paper-page">
         <h2 class="page-title">Flower Book</h2>
@@ -90,14 +109,16 @@ export function openBook(book: Book, settings: BookSettings) {
           <button class="book-tab" data-tab="settings" role="tab">Settings</button>
         </div>
         <div class="book-panel" data-panel="flowers">
-          <p class="book-progress">${found} of ${total} found</p>
+          <p class="book-progress">${found} of ${total} found · ${pressed} pressed</p>
           <div class="book-grid">
-            ${SPECIES.map((species) => cardHtml(species, book)).join('')}
+            ${SPECIES.map((species) => pageHtml(species, book, known)).join('')}
           </div>
         </div>
         <div class="book-panel" data-panel="settings" hidden>${settingsHtml(settings)}</div>
       </div>
     `
+
+    body.querySelectorAll<HTMLElement>('.specimen[data-species]').forEach((spot) => pressSpecimen(spot, book))
 
     const status = body.querySelector<HTMLElement>('.status-line')!
     const input = body.querySelector<HTMLInputElement>('.zip-input')!
@@ -142,7 +163,11 @@ export function openBook(book: Book, settings: BookSettings) {
       const target = event.target as HTMLElement
       const tab = target.closest<HTMLElement>('.book-tab')
       if (tab) showTab(tab.dataset.tab!)
-      target.closest('.book-art-toggle')?.classList.toggle('perfect')
+      const toggle = target.closest<HTMLElement>('.specimen-toggle')
+      if (toggle) {
+        toggle.dataset.variant = toggle.dataset.variant === 'perfect' ? 'normal' : 'perfect'
+        pressSpecimen(toggle, book)
+      }
       if (target.closest('.zip-clear')) {
         input.value = ''
         status.textContent = settings.onClearZip()

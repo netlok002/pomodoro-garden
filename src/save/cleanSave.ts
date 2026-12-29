@@ -15,6 +15,10 @@ const isWeather = (value: unknown): value is Weather => WEATHERS.includes(value 
 const isDateKey = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 const isCount = (value: unknown): value is number => Number.isFinite(value) && (value as number) >= 0
 
+// A plant's look. Optional: older saves don't have one, and it's left out rather than guessed.
+const withSeed = (value: unknown) =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32 ? { seed: value as number } : {}
+
 // Before the timer was its own choice, each seed had a fixed length. Sprouts and runs
 // saved back then keep the length they were planted with.
 const OLD_SEED_MINUTES: Record<string, number> = {
@@ -44,7 +48,9 @@ function cleanTally(value: unknown): WeatherTally {
 
 export function cleanPlant(value: unknown): Plant | null {
   if (!isObject(value) || !isKnownSpecies(value.speciesId)) return null
-  if (value.kind === 'flower') return { kind: 'flower', speciesId: value.speciesId, perfect: value.perfect === true }
+  if (value.kind === 'flower') {
+    return { kind: 'flower', speciesId: value.speciesId, perfect: value.perfect === true, ...withSeed(value.seed) }
+  }
   if (value.kind === 'sprout' && isCount(value.elapsedSeconds)) {
     return {
       kind: 'sprout',
@@ -52,6 +58,7 @@ export function cleanPlant(value: unknown): Plant | null {
       durationMinutes: cleanDuration(value.durationMinutes, value.speciesId),
       elapsedSeconds: value.elapsedSeconds,
       weatherSeconds: cleanTally(value.weatherSeconds),
+      ...withSeed(value.seed),
     }
   }
   return null
@@ -59,7 +66,7 @@ export function cleanPlant(value: unknown): Plant | null {
 
 function cleanEntry(value: unknown): BookEntry | null {
   if (!isObject(value) || !isCount(value.count) || !isDateKey(value.firstFound)) return null
-  return { count: value.count, firstFound: value.firstFound }
+  return { count: value.count, firstFound: value.firstFound, ...withSeed(value.seed) }
 }
 
 export function cleanBook(value: unknown): Book {
@@ -86,7 +93,7 @@ export function cleanPendingBloom(value: unknown): PendingBloom | null {
   if (!isObject(value) || !isKnownSpecies(value.speciesId)) return null
   const slot = value.slotIndex
   if (!Number.isInteger(slot) || slot < 0 || slot >= GARDEN_CAPACITY) return null
-  return { speciesId: value.speciesId, perfect: value.perfect === true, slotIndex: slot }
+  return { speciesId: value.speciesId, perfect: value.perfect === true, slotIndex: slot, ...withSeed(value.seed) }
 }
 
 export function cleanPlace(value: unknown): Place | null {
@@ -127,6 +134,7 @@ export function cleanRun(value: unknown): GrowingRun | null {
     weatherSeconds: cleanTally(value.weatherSeconds),
     slotIndex: slot,
     lastTickAt: value.lastTickAt,
+    ...withSeed(value.seed),
   }
 }
 

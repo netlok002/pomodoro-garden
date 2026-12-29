@@ -55,6 +55,27 @@ describe('parseState', () => {
     })
   })
 
+  it('keeps each plant’s look (its seed) and drops seeds that make no sense', () => {
+    const saved = {
+      garden: [
+        { kind: 'flower', speciesId: 'glowcap', perfect: false, seed: 12345 },
+        { kind: 'sprout', speciesId: 'veilvine', durationMinutes: 25, elapsedSeconds: 60, weatherSeconds: {}, seed: 7 },
+        { kind: 'flower', speciesId: 'murkmoss', perfect: false, seed: 'pretty' },
+        { kind: 'flower', speciesId: 'murkmoss', perfect: false, seed: -3 },
+        null,
+      ],
+      book: { glowcap: { normal: { count: 1, firstFound: '2026-10-29', seed: 99 } } },
+      pendingBloom: { speciesId: 'glowcap', perfect: false, slotIndex: 4, seed: 5 },
+      growing: { speciesId: 'glowcap', durationMinutes: 25, elapsedSeconds: 1, weatherSeconds: {}, slotIndex: null, lastTickAt: 1, seed: 8 },
+    }
+    const state = parseState(JSON.stringify(saved), NOW)
+    expect(state.garden.map((plant) => plant?.seed)).toEqual([12345, 7, undefined, undefined, undefined])
+    expect(state.garden[2]).not.toHaveProperty('seed')
+    expect(state.book.glowcap.normal?.seed).toBe(99)
+    expect(state.pendingBloom?.seed).toBe(5)
+    expect(state.growing?.seed).toBe(8)
+  })
+
   it('starts fresh when the save is broken', () => {
     expect(parseState('{not json', NOW)).toEqual(FRESH)
   })

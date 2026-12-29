@@ -1,29 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { bookArt, flowerboxArt, noteArt, radioArt, seedArt, sparkleArt, speciesArt, stageArt, weatherArt } from './art.ts'
+import { bookArt, flowerboxArt, noteArt, radioArt, seedArt, sparkleArt, weatherArt } from './art.ts'
 import { WEATHERS } from '../weather/weather.ts'
 import { SPECIES } from '../game/species.ts'
-
-describe('speciesArt', () => {
-  it('has a drawing for every species', () => {
-    for (const species of SPECIES) {
-      expect(speciesArt(species.id)).toContain('<svg')
-    }
-  })
-})
 
 describe('seedArt', () => {
   it('has a different seed drawing for every species', () => {
     const drawings = SPECIES.map((species) => seedArt(species.id))
     for (const drawing of drawings) expect(drawing).toContain('<svg')
     expect(new Set(drawings).size).toBe(SPECIES.length)
-  })
-})
-
-describe('stageArt', () => {
-  it('has a drawing for every growing stage', () => {
-    for (const stage of ['seed', 'sprout', 'stem', 'bud'] as const) {
-      expect(stageArt(stage)).toContain('<svg')
-    }
   })
 })
 
@@ -50,14 +34,12 @@ describe('bookArt', () => {
 describe('ground lines', () => {
   const GROUND = 'M9 44 C17 43 31 45 39 44'
 
-  it('draws plants on a patch of ground by default', () => {
-    expect(stageArt('sprout')).toContain(GROUND)
-    expect(speciesArt('glowcap')).toContain(GROUND)
+  it('draws seeds on a patch of ground by default', () => {
+    expect(seedArt('glowcap')).toContain(GROUND)
   })
 
-  it('leaves the ground out when the plant sits in the flowerbox', () => {
-    expect(stageArt('sprout', { ground: false })).not.toContain(GROUND)
-    expect(speciesArt('glowcap', { ground: false })).not.toContain(GROUND)
+  it('leaves the ground out when the seed sits in the flowerbox', () => {
+    expect(seedArt('glowcap', { ground: false })).not.toContain(GROUND)
   })
 })
 

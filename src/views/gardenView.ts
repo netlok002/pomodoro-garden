@@ -1,10 +1,6 @@
-import { GARDEN_CAPACITY, type Garden } from '../game/garden.ts'
+import { GARDEN_CAPACITY, plantSeed, type Garden } from '../game/garden.ts'
 import { getSpecies } from '../game/species.ts'
-import { plantArt } from './plantView.ts'
-import { speciesArt } from '../art/art.ts'
-
-// Plants grow from the flowerbox's soil, so they skip their own patch of ground.
-const IN_BOX = { ground: false }
+import { PlantView } from '../art/flora.ts'
 
 export interface GardenHandlers {
   onSproutClick: (slotIndex: number) => void
@@ -15,39 +11,51 @@ export interface GardenHandlers {
 
 // Handlers are omitted while a timer runs, so nothing can be resumed or picked mid-session.
 // known: species that have bloomed before; other sprouts stay nameless.
-export function renderGarden(container: HTMLElement, garden: Garden, known: Set<string>, handlers?: GardenHandlers) {
-  const clickable = handlers ? ' clickable' : ''
-
+// reserved: the empty slot held for the plant growing now (or the bloom waiting), which glows.
+export function renderGarden(container: HTMLElement, garden: Garden, known: Set<string>, handlers?: GardenHandlers, reserved = -1) {
   const slots = Array.from({ length: GARDEN_CAPACITY }, (_, index) => {
     const plant = garden[index]
-    if (!plant) return '<div class="garden-slot empty"></div>'
+    const slot = document.createElement(plant && handlers ? 'button' : 'div')
+    slot.className = 'garden-slot'
+    slot.dataset.slot = String(index)
+    if (slot instanceof HTMLButtonElement) slot.type = 'button'
 
-    const species = getSpecies(plant.speciesId)
-    if (plant.kind === 'flower') {
-      const title = handlers ? `Pick ${species.name}` : species.name
-      const perfect = plant.perfect ? ' perfect' : ''
-      return `<div class="garden-slot flower${perfect}${clickable}" data-slot="${index}" title="${title}">${speciesArt(species.id, IN_BOX)}</div>`
+    if (!plant) {
+      slot.classList.add(index === reserved ? 'reserved' : 'empty')
+      return slot
     }
 
-    const minutesLeft = Math.ceil((plant.durationMinutes * 60 - plant.elapsedSeconds) / 60)
-    const name = known.has(species.id) ? `${species.name} sprout` : 'Mystery sprout'
-    return `
-      <div class="garden-slot sprout${clickable}" data-slot="${index}" aria-label="${name}, ${minutesLeft} minutes left">
-        ${plantArt(species, plant.elapsedSeconds, plant.durationMinutes, IN_BOX)}
-        <span class="garden-slot-minutes">${minutesLeft}m</span>
-      </div>
-    `
-  }).join('')
+    const species = getSpecies(plant.speciesId)
+    const view = new PlantView(species, plantSeed(plant, index), { ground: false, perfect: plant.kind === 'flower' && plant.perfect })
+    slot.append(view.svg)
 
-  container.innerHTML = slots
+    if (plant.kind === 'flower') {
+      view.set(1)
+      slot.classList.add('flower')
+      if (plant.perfect) slot.classList.add('perfect')
+      const name = `${plant.perfect ? 'Perfect ' : ''}${species.name}`
+      slot.title = handlers ? `${name} · tap to press into your book` : name
+      slot.setAttribute('aria-label', handlers ? `${name}. Press into the Flower Book` : name)
+    } else {
+      view.set(plant.elapsedSeconds / (plant.durationMinutes * 60))
+      slot.classList.add('sprout')
+      const minutesLeft = Math.ceil((plant.durationMinutes * 60 - plant.elapsedSeconds) / 60)
+      const name = known.has(species.id) ? `${species.name} sprout` : 'Mystery sprout'
+      slot.setAttribute('aria-label', `${name}, ${minutesLeft} minutes left${handlers ? '. Keep growing' : ''}`)
+      slot.insertAdjacentHTML('beforeend', `<span class="garden-slot-minutes" aria-hidden="true">${minutesLeft}m</span>`)
+    }
 
-  if (!handlers) return
-  container.querySelectorAll<HTMLElement>('.garden-slot.sprout').forEach((slot) => {
-    slot.addEventListener('click', () => handlers.onSproutClick(Number(slot.dataset.slot)))
-    slot.addEventListener('mouseenter', () => handlers.onSproutHover(Number(slot.dataset.slot)))
-    slot.addEventListener('mouseleave', () => handlers.onSproutHover(null))
+    if (handlers) {
+      slot.classList.add('clickable')
+      if (plant.kind === 'flower') slot.addEventListener('click', () => handlers.onFlowerClick(index))
+      else {
+        slot.addEventListener('click', () => handlers.onSproutClick(index))
+        slot.addEventListener('mouseenter', () => handlers.onSproutHover(index))
+        slot.addEventListener('mouseleave', () => handlers.onSproutHover(null))
+      }
+    }
+    return slot
   })
-  container.querySelectorAll<HTMLElement>('.garden-slot.flower').forEach((slot) => {
-    slot.addEventListener('click', () => handlers.onFlowerClick(Number(slot.dataset.slot)))
-  })
+
+  container.replaceChildren(...slots)
 }

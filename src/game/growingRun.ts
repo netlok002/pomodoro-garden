@@ -12,6 +12,8 @@ export interface GrowingRun {
   // The garden slot of a resumed sprout; null for a fresh seed.
   slotIndex: number | null
   lastTickAt: number
+  // The plant's look; see Flower.seed.
+  seed?: number
 }
 
 interface ResumeFrom {
@@ -20,7 +22,7 @@ interface ResumeFrom {
   slotIndex: number
 }
 
-export function startRun(speciesId: string, durationMinutes: number, now: number, resume?: ResumeFrom): GrowingRun {
+export function startRun(speciesId: string, durationMinutes: number, now: number, resume?: ResumeFrom, seed?: number): GrowingRun {
   return {
     speciesId,
     durationMinutes,
@@ -28,6 +30,7 @@ export function startRun(speciesId: string, durationMinutes: number, now: number
     weatherSeconds: resume?.weatherSeconds ?? {},
     slotIndex: resume?.slotIndex ?? null,
     lastTickAt: now,
+    ...(seed === undefined ? {} : { seed }),
   }
 }
 
